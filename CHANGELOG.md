@@ -325,6 +325,7 @@
 * Fixed **a sensor callback that blocks or runs long stalling other streams of the same client**: another sensor stopped delivering data, or `world.tick()` and `world.wait_for_tick()` timed out because the world snapshots were held back, for roughly one pair of streams in 193. Each stream of a client now has its own strand: Boost.Asio shares the implementations of `io_context::strand` among the strands of an `io_context`.
 * Fixed `World.debug` shapes glowing and showing up as reflections on car windows in packaged (Shipping) builds. The server multiplied their colour by 1000 in Shipping only; shapes now use the colour you pass in every build, and stay visible at night.
 * Fixed `DVSEventArray.to_array()` raising `No to_python (by-value) converter found for C++ type: std::vector<long>`; it returns one `[x, y, t, pol]` list per event.
+* Fixed the client overflowing a 24-byte stack buffer when the server sent a GBuffer stream token (`SubscribeToGBuffer`/`UnSubscribeFromGBuffer`) or an actor stream token (`rpc::Actor::GetStreamToken`) of any other length. The client now rejects it with an exception.
 
 #### Build and packaging
 

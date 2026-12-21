@@ -26,6 +26,9 @@
 
 #include <rpc/rpc_error.h>
 
+#include <cstring>
+#include <stdexcept>
+#include <string>
 #include <thread>
 
 namespace carla {
@@ -838,14 +841,28 @@ namespace detail {
     return _pimpl->CallAndWait<bool>("is_sensor_enabled_for_ros", thisToken.get_stream_id());
   }
 
+  /// The token comes from the server as a byte vector of whatever length it
+  /// sent; only a vector of exactly the token size can be copied into it.
+  static streaming::Token MakeGBufferToken(
+      const std::vector<unsigned char> &token_data) {
+    streaming::Token token;
+    if (token_data.size() != token.data.size()) {
+      throw_exception(std::invalid_argument(
+          "invalid GBuffer stream token: expected " +
+          std::to_string(token.data.size()) + " bytes, got " +
+          std::to_string(token_data.size())));
+    }
+    std::memcpy(&token.data[0u], token_data.data(), token_data.size());
+    return token;
+  }
+
   void Client::SubscribeToGBuffer(
       rpc::ActorId ActorId,
       uint32_t GBufferId,
       std::function<void(Buffer)> callback)
   {
     std::vector<unsigned char> token_data = _pimpl->CallAndWait<std::vector<unsigned char>>("get_gbuffer_token", ActorId, GBufferId);
-    streaming::Token token;
-    std::memcpy(&token.data[0u], token_data.data(), token_data.size());
+    const streaming::Token token = MakeGBufferToken(token_data);
     _pimpl->streaming_client.Subscribe(token, std::move(callback));
   }
 
@@ -854,8 +871,7 @@ namespace detail {
       uint32_t GBufferId)
   {
     std::vector<unsigned char> token_data = _pimpl->CallAndWait<std::vector<unsigned char>>("get_gbuffer_token", ActorId, GBufferId);
-    streaming::Token token;
-    std::memcpy(&token.data[0u], token_data.data(), token_data.size());
+    const streaming::Token token = MakeGBufferToken(token_data);
     _pimpl->streaming_client.UnSubscribe(token);
   }
 

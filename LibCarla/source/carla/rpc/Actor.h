@@ -7,12 +7,16 @@
 #pragma once
 
 #include "carla/Debug.h"
+#include "carla/Exception.h"
 #include "carla/geom/BoundingBox.h"
 #include "carla/rpc/ActorDescription.h"
 #include "carla/rpc/ActorId.h"
 #include "carla/streaming/Token.h"
 
 #include <cstring>
+#include <stdexcept>
+#include <string>
+#include <vector>
 
 namespace carla {
 namespace rpc {
@@ -43,7 +47,12 @@ namespace rpc {
     }
 
     streaming::Token GetStreamToken() const {
-      DEBUG_ASSERT(HasAStream());
+      if (!HasAStream()) {
+        throw_exception(std::invalid_argument(
+            "invalid actor stream token: expected " +
+            std::to_string(sizeof(streaming::Token::data)) + " bytes, got " +
+            std::to_string(stream_token.size())));
+      }
       streaming::Token token;
       std::memcpy(&token.data[0u], stream_token.data(), stream_token.size());
       return token;
